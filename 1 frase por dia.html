@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Motivação Diária</title>
+
+  <style>
+    /* =============================================
+       RESET & BASE
+    ============================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-primary:    #121212;
+      --bg-surface:    #1e1e1e;
+      --bg-elevated:   #2a2a2a;
+      --green:         #4ade80;
+      --green-dim:     #16a34a;
+      --green-glow:    rgba(74, 222, 128, 0.15);
+      --white:         #f5f5f5;
+      --gray-light:    #a3a3a3;
+      --gray-dim:      #404040;
+      --border:        #2e2e2e;
+      --radius-sm:     8px;
+      --radius-md:     14px;
+      --radius-lg:     20px;
+      --shadow-card:   0 4px 24px rgba(0,0,0,0.45);
+      --shadow-btn:    0 0 20px rgba(74,222,128,0.25);
+      --transition:    0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      --font-display:  'Georgia', serif;
+      --font-ui:       system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--white);
+      font-family: var(--font-ui);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 16px 60px;
+      line-height: 1.6;
+    }
+
+    /* =============================================
+       LAYOUT WRAPPER
+    ============================================= */
+    .container {
+      width: 100%;
+      max-width: 780px;
+    }
+
+    /* =============================================
+       HEADER
+    ============================================= */
+    header {
+      width: 100%;
+      max-width: 780px;
+      padding: 48px 0 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--green);
+      opacity: 0.85;
+    }
+
+    header h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 6vw, 3.25rem);
+      font-weight: normal;
+      letter-spacing: -0.02em;
+      color: var(--white);
+      text-align: center;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 6px;
+    }
+
+    .header-date,
+    .header-time {
+      font-size: 13px;
+      color: var(--gray-light);
+    }
+
+    .header-sep {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--gray-dim);
+    }
+
+    .header-time {
+      font-variant-numeric: tabular-nums;
+      color: var(--green);
+      font-weight: 500;
+    }
+
+    /* =============================================
+       GENERATE BUTTON
+    ============================================= */
+    .btn-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 8px 0 40px;
+    }
+
+    .btn-generate {
+      position: relative;
+      background: transparent;
+      border: 1.5px solid var(--green);
+      color: var(--green);
+      font-family: var(--font-ui);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      padding: 14px 40px;
+      border-radius: 50px;
+      cursor: pointer;
+      outline: none;
+      transition: background var(--transition), box-shadow var(--transition), transform 0.15s;
+      overflow: hidden;
+    }
+
+    .btn-generate::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--green-glow);
+      opacity: 0;
+      transition: opacity var(--transition);
+      border-radius: inherit;
+    }
+
+    .btn-generate:hover::before { opacity: 1; }
+    .btn-generate:hover { box-shadow: var(--shadow-btn); }
+    .btn-generate:active { transform: scale(0.97); }
+
+    /* Ripple burst on click */
+    .btn-generate .ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(74,222,128,0.25);
+      transform: scale(0);
+      animation: ripple-anim 0.55s linear;
+      pointer-events: none;
+    }
+
+    @keyframes ripple-anim {
+      to { transform: scale(4); opacity: 0; }
+    }
+
+    /* =============================================
+       CARDS — CURRENT & PREVIOUS
+    ============================================= */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 40px;
+    }
+
+    @media (max-width: 560px) {
+      .cards-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px 24px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 160px;
+      transition: border-color var(--transition);
+    }
+
+    .card--current {
+      border-color: rgba(74, 222, 128, 0.3);
+      background: linear-gradient(145deg, #1e1e1e 0%, #1a251d 100%);
+    }
+
+    .card-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .card--current .card-label { color: var(--green); }
+    .card--previous .card-label { color: var(--gray-light); }
+
+    .card-divider {
+      height: 1px;
+      background: var(--border);
+    }
+
+    .card--current .card-divider { background: rgba(74,222,128,0.2); }
+
+    .card-message {
+      font-family: var(--font-display);
+      font-size: 15.5px;
+      line-height: 1.7;
+      color: var(--white);
+      flex: 1;
+    }
+
+    .card--previous .card-message { color: var(--gray-light); }
+
+    .card-empty {
+      font-size: 13px;
+      color: var(--gray-dim);
+      font-style: italic;
+    }
+
+    /* Fade-in for new message */
+    .fade-in {
+      animation: fadeSlideIn 0.45s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =============================================
+       HISTORY SECTION
+    ============================================= */
+    .section-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gray-light);
+      margin-bottom: 16px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-item {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      animation: fadeSlideIn 0.4s ease forwards;
+    }
+
+    .history-item-meta {
+      font-size: 11px;
+      color: var(--gray-dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history-item-text {
+      font-size: 14px;
+      color: var(--gray-light);
+      line-height: 1.55;
+    }
+
+    .history-empty {
+      text-align: center;
+      font-size: 13px;
+      color: var(--gray-dim);
+      font-style: italic;
+      padding: 28px 0;
+    }
+
+    /* =============================================
+       FOOTER
+    ============================================= */
+    footer {
+      width: 100%;
+      max-width: 780px;
+      text-align: center;
+      margin-top: 56px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--gray-dim);
+      letter-spacing: 0.04em;
+    }
+
+    /* =============================================
+       SCROLLBAR STYLING
+    ============================================= */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-primary); }
+    ::-webkit-scrollbar-thumb { background: var(--gray-dim); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--gray-light); }
+
+    /* =============================================
+       RESPONSIVE
+    ============================================= */
+    @media (max-width: 440px) {
+      header { padding: 32px 0 24px; }
+      .btn-generate { padding: 12px 32px; font-size: 14px; }
+      .card { padding: 22px 18px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       HEADER
+  ============================================================ -->
+  <header>
+    <span class="header-eyebrow">Vamos nessa!</span>
+    <h1>1 Frase por dia</h1>
+    <div class="header-meta">
+      <span class="header-date" id="header-date"></span>
+      <span class="header-sep"></span>
+      <span class="header-time" id="header-time"></span>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- ============================================================
+         BUTTON
+    ============================================================ -->
+    <div class="btn-wrap">
+      <button class="btn-generate" id="btn-generate" aria-label="Gerar nova mensagem motivacional">
+        Gerar frase
+      </button>
+    </div>
+
+    <!-- ============================================================
+         CARDS: CURRENT & PREVIOUS
+    ============================================================ -->
+    <div class="cards-grid">
+
+      <!-- Card anterior -->
+      <div class="card card--previous" aria-label="Mensagem anterior">
+        <span class="card-label">Frase de ontem</span>
+        <div class="card-divider"></div>
+        <p class="card-message" id="msg-previous">
+          <span class="card-empty">Ainda não há frase anterior.</span>
+        </p>
+      </div>
+
+      <!-- Card atual -->
+      <div class="card card--current" aria-live="polite" aria-label="Mensagem atual">
+        <span class="card-label">Frase de hoje</span>
+        <div class="card-divider"></div>
+        <p class="card-message" id="msg-current">
+          <span class="card-empty">Clique em "Gerar frase" para começar.</span>
+        </p>
+      </div>
+      
+
+    </div>
+
+    <!-- ============================================================
+         HISTORY
+    ============================================================ -->
+    <div class="section-title">Histórico de frases</div>
+    <div class="history-list" id="history-list">
+      <p class="history-empty">Nenhuma frase gerada ainda.</p>
+    </div>
+
+  </div>
+
+  <!-- ============================================================
+       FOOTER
+  ============================================================ -->
+  <footer>
+    <p>Cada clique é uma frase e cada frase uma reflexão! ou não!</p>
+  </footer>
+
+
+  <script>
+    /* =============================================================
+       BANCO DE FRASES — 200 frases motivacionais
+    ============================================================= */
+    const MESSAGES = [
+      "Grandes resultados começam com pequenas ações consistentes.",
+      "O progresso, por menor que seja, sempre vale mais do que a perfeição paralisante.",
+      "Você não precisa ser extraordinário para começar. Comece para se tornar extraordinário.",
+      "Cada dia é uma nova folha em branco. O que você vai escrever hoje?",
+      "Consistência vence motivação quando o objetivo é importante.",
+      "O único fracasso real é desistir de tentar.",
+      "Cuide da sua energia como cuida do seu tempo — ambos são finitos e preciosos.",
+      "Você já superou coisas que antes pareciam impossíveis. Lembre-se disso.",
+      "O melhor momento para plantar uma árvore foi há 20 anos. O segundo melhor é agora.",
+      "Foco não é fazer mais coisas. É fazer as coisas certas com total presença.",
+      "Sua mente é o seu maior aliado quando você escolhe cultivá-la.",
+      "Disciplina é a ponte entre onde você está e onde quer chegar.",
+      "Não compare seu capítulo 1 com o capítulo 20 de outra pessoa.",
+      "O desconforto de crescer é sempre menor do que o custo de estagnar.",
+      "Cada obstáculo é um convite para desenvolver uma habilidade que você ainda não tem.",
+      "Clareza sobre o porquê dá força para aguentar qualquer como.",
+      "Invista em você mesmo. É o único investimento com retorno garantido.",
+      "Pequenas vitórias diárias constroem grandes conquistas ao longo do tempo.",
+      "A vida começa no fim da sua zona de conforto. Dê um passo além.",
+      "Você tem permissão para ser exatamente quem está se tornando.",
+      "Feito é melhor do que perfeito. Execute, ajuste, evolua.",
+      "Escolha aprender algo novo hoje. O conhecimento nunca ocupa espaço demais.",
+      "Gratidão não é uma emoção passageira — é uma prática que transforma perspectivas.",
+      "Você é mais resiliente do que imagina. A vida já provou isso várias vezes.",
+      "Cada manhã carrega a possibilidade de ser o seu melhor dia.",
+      "O sucesso é a soma de esforços pequenos repetidos dia após dia.",
+      "Não espere estar pronto. Prontidão é construída no caminho.",
+      "As palavras que você usa para se descrever moldam quem você se torna.",
+      "Cercar-se de pessoas que te inspiram acelera sua jornada de crescimento.",
+      "Seu passado informa quem você é. Não define quem você pode ser.",
+      "A paciência é uma forma ativa de fé no seu próprio processo.",
+      "Problemas são perguntas esperando por soluções criativas.",
+      "Coragem não é ausência de medo. É agir mesmo com ele presente.",
+      "Cada 'não' que você recebe te aproxima do 'sim' certo.",
+      "O descanso consciente faz parte do alto desempenho — não é o oposto dele.",
+      "Você tem algo único a oferecer ao mundo. Descubra o que é e compartilhe.",
+      "A clareza vem com a ação, não antes dela.",
+      "Quem aprende a aprender nunca para de crescer.",
+      "Uma boa ideia executada hoje vale mais que uma ideia perfeita executada amanhã.",
+      "O hábito certo no momento certo muda a trajetória de uma vida.",
+      "Acreditar em si mesmo é o primeiro passo antes de qualquer outro.",
+      "Seu trabalho de hoje é o alicerce do seu sucesso de amanhã.",
+      "A pergunta certa abre portas que nem sabíamos existir.",
+      "Você tem mais controle sobre seu estado mental do que imagina. Use isso.",
+      "Transformar dificuldades em aprendizados é uma das habilidades mais valiosas da vida.",
+      "Nenhum esforço honesto é desperdiçado. Tudo fica registrado no seu caráter.",
+      "Viva com intenção. A maior parte da vida acontece entre as grandes decisões.",
+      "O melhor projeto em que você pode trabalhar é você mesmo.",
+      "Aja com integridade mesmo quando ninguém está olhando — especialmente então.",
+      "Curiosidade é o motor que mantém a mente em movimento.",
+      "Cada conversa honesta constrói uma ponte que dura mais do que qualquer discurso.",
+      "Respeite seus limites. Saber parar é tão importante quanto saber começar.",
+      "O crescimento real é silencioso. Acontece longe dos aplausos.",
+      "Sua consistência vai falar mais alto do que qualquer declaração de intenções.",
+      "Quem cuida bem do seu tempo cuida bem da sua vida.",
+      "A criatividade nasce quando você para de buscar a resposta certa e começa a fazer perguntas melhores.",
+      "Cada 'eu posso tentar' é mais poderoso do que mil 'eu não sei se consigo'.",
+      "O seu esforço de hoje está moldando a pessoa que você será amanhã.",
+      "Aceitar que não sabe é o começo de toda sabedoria real.",
+      "Uma mente aberta atrai oportunidades que uma mente fechada nem consegue enxergar.",
+      "Seja o tipo de pessoa que você mesmo admiraria.",
+      "O cansaço de hoje é prova do investimento que você está fazendo em si.",
+      "Grandes projetos começam como conversas corajosas — especialmente a conversa com você mesmo.",
+      "Você não precisa de motivação para agir. Você precisa de comprometimento.",
+      "Escolha uma direção e caminhe. O mapa se revela no percurso.",
+      "Toda maestria começa como incompetência consciente. Isso é normal e necessário.",
+      "O que você pratica hoje, você domina amanhã.",
+      "Liderança começa pela forma como você lidera a si mesmo.",
+      "Sua atenção é o recurso mais valioso que você possui. Invista-a com sabedoria.",
+      "Adaptação não é fraqueza — é inteligência aplicada à realidade.",
+      "Você não precisa ver todo o caminho. Só precisa dar o próximo passo.",
+      "Seja curioso sobre o que não entende. Essa é a raiz de toda evolução.",
+      "Confie no processo mesmo quando os resultados ainda não aparecem.",
+      "A saúde é o capital que viabiliza todos os outros projetos da vida.",
+      "O que você tolera, você perpetua. Levante o padrão.",
+      "Celebre as vitórias pequenas. Elas somam mais do que você imagina.",
+      "A coragem de começar é rara. Você a tem. Use-a.",
+      "Escolha pensar bem de si mesmo. É um ato de responsabilidade, não de vaidade.",
+      "Quem tem propósito claro encontra energia mesmo nos dias difíceis.",
+      "Você está mais preparado do que pensa. A dúvida é natural, mas não é a verdade.",
+      "Cada mudança de hábito começa com uma única decisão repetida muitas vezes.",
+      "O foco não elimina os problemas. Ele revela o caminho através deles.",
+      "Seja paciente com o seu processo. As melhores transformações levam tempo.",
+      "Aprenda a descansar, não a desistir. A diferença é fundamental.",
+      "O que você faz no silêncio da rotina determina seus resultados no palco da vida.",
+      "Cada passo dado com propósito conta — mesmo os que parecem pequenos.",
+      "Você tem toda a capacidade de criar a vida que imagina. Comece hoje.",
+      "A confiança se constrói fazendo aquilo que parece difícil repetidas vezes.",
+      "Nenhuma conquista vale mais do que a versão de você que ela cria.",
+      "Seu esforço silencioso tem mais valor do que seu sucesso barulhento.",
+      "Um objetivo sem plano é apenas um desejo. Planeje e execute.",
+      "Tire um momento para reconhecer o quanto você já avançou.",
+      "A generosidade com seu tempo e atenção é o maior presente que você pode dar.",
+      "Perfeição é um destino. Excelência é um caminho. Escolha o caminho.",
+      "Você define o ritmo do seu crescimento. Não compare com o ritmo alheio.",
+      "Cuidar da sua saúde mental é tão urgente quanto qualquer outra tarefa do dia.",
+      "O próximo passo não precisa ser grande. Precisa ser real.",
+      "Faça hoje o que seu EU do futuro vai agradecer.",
+      "A versão mais forte de você está sendo construída agora, neste momento.",
+      "Foda-se hoje não tem frase.",
+      "Quem faz, faz",
+      "A constância na rotina constrói a estabilidade que suporta as grandes viradas da vida.",
+      "Substitua a busca pela inspiração pelo compromisso com o calendário.",
+      "A disciplina não limita sua liberdade — ela cria as condições para você ser livre.",
+      "O hábito é a linha invisível que costura suas intenções à sua realidade.",
+      "Resultados extraordinários são apenas escolhas comuns repetidas por tempo suficiente.",
+      "Quem domina o próprio tédio domina os dias necessários para vencer.",
+      "Não espere o dia perfeito para treinar a sua consistência; ela se prova nos dias difíceis.",
+      "A repetição consciente transforma o espaço do esforço em segunda natureza.",
+      "A automação do hábito liberta sua mente para focar no que realmente exige estratégia.",
+      "A gota d'água não perfura a rocha pela força, mas pelo impacto de nunca desistir do caminho.",
+      "Grandes arquiteturas de vida começam no assentamento do primeiro tijolo de hoje.",
+      "A pressa destrói o ritmo; a constância o eterniza.",
+      "Você não melhora 100% de uma vez. Melhore 1% em cem dias seguidos.",
+      "Dizer 'não' para o que é irrelevante é o único jeito de dizer um 'sim' verdadeiro para o seu propósito.",
+      "Produtividade não é ocupar cada segundo; é garantir que o segundo que importa receba toda a sua atenção.",
+      "Onde você coloca a sua atenção, você coloca o seu futuro.",
+      "Tempo gasto com clareza mental nunca é tempo desperdiçado.",
+      "Proteja a sua paz matinal; ela define o tom de todas as decisões que virão a seguir.",
+      "Distrações sempre parecerão urgentes se você não souber o que é verdadeiramente importante.",
+      "Estar ocupado é diferente de ser produtivo. Escolha o progresso, não o movimento sem rumo.",
+      "Sua energia flui para onde seu foco aponta. Escolha bem o seu alvo.",
+      "A pressa é a ilusão de que podemos pular as etapas essenciais do amadurecimento.",
+      "Aprender a filtrar o excesso de ruído do mundo é a maior habilidade da nossa era.",
+      "Não acumule tarefas para preencher o vazio; selecione prioridades para gerar impacto.",
+      "O tempo é um recurso democrático; o discernimento de como usá-lo é o que nos diferencia.",
+      "A cicatriz do erro é o mapa que mostra onde o acerto foi construído.",
+      "Substitua a autocrítica paralisante pela curiosidade de entender como melhorar no próximo teste.",
+      "O tamanho do seu problema diminui quando você foca no tamanho da sua capacidade de resposta.",
+      "Crescer dói porque exige que você se despeça de versões confortáveis de si mesmo.",
+      "O erro não é o oposto do sucesso; é a matéria-prima com a qual ele é lapidado.",
+      "Sua mente sempre tentará te proteger do desconforto, mas o desconforto é onde a evolução mora.",
+      "Flexibilidade mental é a habilidade de mudar de rota sem perder de vista o destino final.",
+      "A resiliência não é aguentar o peso sem reclamar, mas saber como se adaptar para carregar o que importa.",
+      "Não use a régua dos outros para medir o sucesso da sua própria caminhada.",
+      "O medo do julgamento alheio some quando você se torna o juiz principal da sua evolução.",
+      "Você não é o que te aconteceu; você é o que escolhe fazer com o que te aconteceu.",
+      "A mente que se expande diante de um desafio complexo nunca mais aceita o tamanho antigo.",
+      "A vulnerabilidade de admitir uma fraqueza é o primeiro passo para transformá-la em força.",
+      "A primeira tentativa ruim é o único pedágio obrigatório para chegar à versão excelente.",
+      "Planejar sem executar é apenas sonhar acordado. Execute sem medo do rascunho.",
+      "A clareza total é uma miragem; o movimento no terreno é o que limpa a neblina.",
+      "Não espere o semáforo da vida ficar totalmente verde para engatar a primeira marcha.",
+      "A melhor ferramenta que você tem é aquela que você sabe usar hoje. Use-a.",
+      "A coragem é uma musculatura: ela atrofia no planejamento e se fortalece na arena.",
+      "Mais vale um passo trôpego na direção certa do que uma postura perfeita parado no mesmo lugar.",
+      "O momento ideal é uma armadilha da mente para adiar o inevitável esforço do início.",
+      "Faça o que pode, com o que tem, exatamente onde você está agora.",
+      "Toda grande obra começou com um rascunho que o autor teve vergonha de mostrar.",
+      "A distância entre a intenção e o resultado é medida estritamente pela sua capacidade de agir.",
+      "O 'quase fiz' não altera a realidade; o 'fiz de qualquer jeito e aprendi' muda tudo.",
+      "O descanso estratégico é o combustível que evita que a sua persistência vire exaustão.",
+      "Saber a hora de desacelerar é o que garante que você terá energia para a maratona inteira.",
+      "A autocompaixão nos dias difíceis é o segredo para conseguir voltar com força nos dias bons.",
+      "Não confunda alta performance com a destruição da sua saúde; o verdadeiro sucesso é sustentável.",
+      "Sua saúde mental não deve ser o preço pago para alcançar seus objetivos profissionais.",
+      "O silêncio do final do dia é o laboratório onde a mente organiza o aprendizado do caos.",
+      "Seja tão gentil com os seus limites quanto você é exigente com os seus resultados.",
+      "Dormir bem e se exercitar não são prêmios pela produtividade, são a base que a sustenta.",
+      "O esgotamento não gera troféus, gera pausas forçadas. Escolha pausar por sabedoria.",
+      "Aprecie a paisagem enquanto corre; o destino final dura apenas um instante, a jornada dura a vida toda.",
+      "O ambiente em que você vive ou atrofia o seu potencial ou acelera o seu voo.",
+      "Aprenda a escutar o que não foi dito; a empatia mora nas pausas da conversa.",
+      "Corte os laços com o cinismo e aproxime-se de quem celebra o esforço genuíno.",
+      "Uma palavra de incentivo no momento certo pode ser o ponto de inflexão na vida de alguém.",
+      "Ninguém cresce de verdade isolado do mundo; o topo só faz sentido se houver com quem compartilhar.",
+      "Seja a pessoa que eleva a energia da sala quando entra, não quando sai.",
+      "Alinhar expectativas evita frustrações desnecessárias em qualquer parceria.",
+      "O respeito mútuo constrói pontes indestrutíveis sobre os rios das divergências de opinião.",
+      "O maior presente que você pode dar a alguém é a sua presença inteira e sem telas.",
+      "Escolha feedbacks que te façam crescer, ignore críticas construídas para te diminuir.",
+      "O sucesso sem um 'porquê' claro é apenas uma vaidade vazia que cansa rápido.",
+      "Sua assinatura no mundo é impressa pela forma como você resolve as pequenas crises cotidianas.",
+      "Não mude sua essência para caber em espaços que foram feitos para te limitar.",
+      "A sabedoria não vem com o acúmulo de dados, mas com a capacidade de aplicar o essencial.",
+      "Você é o autor do seu enredo; não deixe que as opiniões alheias segurem a caneta principal.",
+      "O autoconhecimento é a única bússola que não descalibra nas tempestades da vida.",
+      "A maior riqueza é viver de acordo com os valores que você prega no silêncio da sua mente.",
+      "O orgulho nos impede de aprender; a humildade intelectual nos faz gigantes.",
+      "Descubra o que te move quando as luzes se apagam e os aplausos terminam.",
+      "Sua jornada é única porque combina as suas dores específicas com a sua capacidade única de superá-los.",
+      "A velocidade da sua evolução é diretamente proporcional à sua velocidade de desaprender o que mudou.",
+      "O futuro pertence aos eternos aprendizes, não aos donos de verdades absolutas.",
+      "A incerteza do amanhã não é uma ameaça, é o espaço onde todas as oportunidades são geradas.",
+      "Quem se apaixona pelo processo de aprender nunca terá medo das mudanças do mercado.",
+      "A curiosidade é o antídoto mais eficiente contra o envelhecimento da mente.",
+      "Não tenha medo de recomeçar do zero em uma nova área; a bagagem da vida vai junto com você.",
+      "A tecnologia muda as ferramentas, mas a resiliência e a ética continuam governando os resultados.",
+      "Cada livro lido com atenção é uma conversa com uma mente brilhante que encurta o seu caminho.",
+      "Errar de formas novas é sinal de progresso; repetir o erro antigo é sinal de distração.",
+      "A melhor maneira de prever o seu futuro é decidir as ações que você vai executar nos próximos dez minutos.",
+      "Você tem o direito de celebrar o quão longe chegou, mesmo que ainda falte muito para o topo.",
+      "Sua história atual é apenas o rascunho de quem você está prestes a se tornar.",
+      "Confie na sua capacidade de superação; você já resolveu cenários piores do que este.",
+      "A dúvida é um sinal de que você se importa, não de que você vai falhar.",
+      "O dia de hoje carrega o peso exato que você consegue carregar. Respire e avance.",
+      "Nenhum dia bom dura para sempre, mas nenhum dia ruim tem o poder de te parar em definitivo.",
+      "A excelência é o acúmulo silencioso de caprichos invisíveis aos olhos dos outros.",
+      "Você é o projeto mais importante da sua vida. Trate-se com a devida prioridade.",
+      "Olhe para trás apenas para ver o tamanho do abismo que você já conseguiu atravessar.",
+      "Amanhã de manhã, a folha estará em branco de novo. O que você escolhe começar hoje?"
+
+
+
+
+    ];
+
+    /* =============================================================
+       CHAVES DE ARMAZENAMENTO (localStorage)
+    ============================================================= */
+    const STORAGE_KEYS = {
+      current:  'motive_current',
+      previous: 'motive_previous',
+      history:  'motive_history'
+    };
+
+    /* =============================================================
+       ESTADO DA APLICAÇÃO
+    ============================================================= */
+    const state = {
+      current:  null,   // { text, timestamp }
+      previous: null,   // { text, timestamp }
+      history:  []      // array de { text, timestamp }
+    };
+
+    /* =============================================================
+       UTILITÁRIOS DE DATA / HORA
+    ============================================================= */
+
+    /** Formata Date para DD/MM/AAAA */
+    function formatDate(date) {
+      return date.toLocaleDateString('pt-BR', {
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+      });
+    }
+
+    /** Formata Date para HH:MM:SS */
+    function formatTime(date) {
+      return date.toLocaleTimeString('pt-BR', { hour12: false });
+    }
+
+    /** Formata para exibição no histórico */
+    function formatTimestamp(isoString) {
+      const d = new Date(isoString);
+      return d.toLocaleString('pt-BR', {
+        day:    '2-digit',
+        month:  '2-digit',
+        year:   'numeric',
+        hour:   '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      }).replace(',', ' —');
+    }
+
+    /* =============================================================
+       CLOCK — atualiza a cada segundo
+    ============================================================= */
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('header-date').textContent = formatDate(now);
+      document.getElementById('header-time').textContent  = formatTime(now);
+    }
+
+    /* =============================================================
+       PERSISTÊNCIA — carrega e salva no localStorage
+    ============================================================= */
+
+    function loadState() {
+      try {
+        const cur  = localStorage.getItem(STORAGE_KEYS.current);
+        const prev = localStorage.getItem(STORAGE_KEYS.previous);
+        const hist = localStorage.getItem(STORAGE_KEYS.history);
+        if (cur)  state.current  = JSON.parse(cur);
+        if (prev) state.previous = JSON.parse(prev);
+        if (hist) state.history  = JSON.parse(hist);
+      } catch (e) {
+        console.warn('Erro ao carregar estado:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.current,  JSON.stringify(state.current));
+        localStorage.setItem(STORAGE_KEYS.previous, JSON.stringify(state.previous));
+        localStorage.setItem(STORAGE_KEYS.history,  JSON.stringify(state.history));
+      } catch (e) {
+        console.warn('Erro ao salvar estado:', e);
+      }
+    }
+
+    /* =============================================================
+       SORTEIA UMA MENSAGEM diferente da atual
+    ============================================================= */
+    function pickRandom() {
+      const currentText = state.current ? state.current.text : null;
+      let msg;
+      do {
+        msg = MESSAGES[Math.floor(Math.random() * MESSAGES.length)];
+      } while (msg === currentText && MESSAGES.length > 1);
+      return msg;
+    }
+
+    /* =============================================================
+       RENDERIZAÇÃO
+    ============================================================= */
+
+    /** Aplica animação de fade ao elemento */
+    function animateFade(el) {
+      el.classList.remove('fade-in');
+      void el.offsetWidth; // reflow para reiniciar animation
+      el.classList.add('fade-in');
+    }
+
+    /** Renderiza o card de mensagem atual */
+    function renderCurrent() {
+      const el = document.getElementById('msg-current');
+      if (state.current) {
+        el.innerHTML = '';
+        el.textContent = state.current.text;
+        animateFade(el);
+      } else {
+        el.innerHTML = '<span class="card-empty">Clique em "Gerar Motivação" para começar.</span>';
+      }
+    }
+
+    /** Renderiza o card de mensagem anterior */
+    function renderPrevious() {
+      const el = document.getElementById('msg-previous');
+      if (state.previous) {
+        el.innerHTML = '';
+        el.textContent = state.previous.text;
+        animateFade(el);
+      } else {
+        el.innerHTML = '<span class="card-empty">Ainda não há mensagem anterior.</span>';
+      }
+    }
+
+    /** Renderiza as últimas 10 entradas do histórico */
+    function renderHistory() {
+      const container = document.getElementById('history-list');
+      container.innerHTML = '';
+
+      if (!state.history.length) {
+        container.innerHTML = '<p class="history-empty">Nenhuma mensagem gerada ainda.</p>';
+        return;
+      }
+
+      // Exibe da mais recente para a mais antiga, máx 10
+      const slice = [...state.history].reverse().slice(0, 10);
+      slice.forEach((entry, idx) => {
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        item.style.animationDelay = `${idx * 0.04}s`;
+        item.innerHTML = `
+          <span class="history-item-meta">${formatTimestamp(entry.timestamp)}</span>
+          <p class="history-item-text">${entry.text}</p>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    /** Atualiza toda a UI */
+    function render() {
+      renderCurrent();
+      renderPrevious();
+      renderHistory();
+    }
+
+    /* =============================================================
+       AÇÃO PRINCIPAL — gerar nova mensagem
+    ============================================================= */
+    function generateMessage() {
+      const text      = pickRandom();
+      const timestamp = new Date().toISOString();
+
+      // Rotaciona: atual vira anterior
+      state.previous = state.current;
+      state.current  = { text, timestamp };
+
+      // Adiciona ao histórico (sem limite de tamanho total,
+      // mas renderiza apenas as últimas 10)
+      state.history.push({ text, timestamp });
+
+      // Persiste e atualiza UI
+      saveState();
+      render();
+    }
+
+    /* =============================================================
+       RIPPLE no botão
+    ============================================================= */
+    function createRipple(event) {
+      const btn    = event.currentTarget;
+      const circle = document.createElement('span');
+      const size   = Math.max(btn.clientWidth, btn.clientHeight);
+      const rect   = btn.getBoundingClientRect();
+
+      circle.className = 'ripple';
+      circle.style.cssText = `
+        width: ${size}px;
+        height: ${size}px;
+        left: ${event.clientX - rect.left - size / 2}px;
+        top:  ${event.clientY - rect.top  - size / 2}px;
+      `;
+
+      // Remove ripples antigas antes de adicionar nova
+      btn.querySelectorAll('.ripple').forEach(r => r.remove());
+      btn.appendChild(circle);
+    }
+
+    /* =============================================================
+       BOOTSTRAP — inicialização
+    ============================================================= */
+    function init() {
+      // Carrega estado salvo
+      loadState();
+
+      // Relógio
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      // Renderiza estado inicial
+      render();
+
+      // Botão gerar
+      const btn = document.getElementById('btn-generate');
+      btn.addEventListener('click', function (e) {
+        createRipple(e);
+        generateMessage();
+      });
+    }
+
+    // Aguarda o DOM estar pronto
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+
+</body>
+</html>
